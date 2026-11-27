@@ -5,6 +5,8 @@ const coverColors: Record<string, { bg: string; text: string; accent: string;  p
   'Design Systems': { bg: 'bg-sky-900/10', text: 'text-sky-900', accent: 'text-sky-900/60', pattern: 'rgb(161 161 170)' },
   AI: { bg: 'bg-indigo-900/10', text: 'text-indigo-900', accent: 'text-indigo-900/60', pattern: 'rgb(129 140 248)' },
   Growth: { bg: 'bg-rose-900/10', text: 'text-rose-900', accent: 'text-rose-900/60', pattern: 'rgb(251 113 133)' },
+  'System Design': { bg: 'bg-amber-900/10', text: 'text-amber-900', accent: 'text-amber-900/60', pattern: 'rgb(251 191 36)' },
+  'Developer Experience': { bg: 'bg-emerald-900/10', text: 'text-emerald-900', accent: 'text-emerald-900/60', pattern: 'rgb(52 211 153)' },
 };
 
 function getCoverStyle(tags: string[]) {

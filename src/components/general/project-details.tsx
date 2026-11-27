@@ -16,7 +16,6 @@ import {
   ModalDescription,
 } from "@/components/general/modal";
 import { ArrowUpRight } from "iconoir-react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 interface ModalContent {
@@ -46,8 +45,6 @@ const ProjectDetails = ({
   const [filteredTechs, setFilteredTechs] = useState([]);
   const [open, setOpen] = useState(false);
 
-  const router = useRouter();
-
   const renderTechs = () => {
     const filteredTechsLocal = techs
       ?.map((tech) => SKILLS.find((skill) => skill.label === tech))
@@ -59,9 +56,11 @@ const ProjectDetails = ({
     renderTechs();
   }, []);
 
-  const ProjectCard = () => (
-    <div className="cursor-pointer group flex flex-col gap-6"
-    onClick={() => setOpen(true)}>
+  const ProjectCard = ({ onOpen }: { onOpen?: () => void }) => (
+    <div
+      className="cursor-pointer group flex flex-col gap-6"
+      onClick={onOpen}
+    >
       <div className="w-full h-[300px] sm:h-[300px] lg:h-[300px] rounded-2xl rounded-br-none relative overflow-hidden group-hover:scale-[1.02] transition-all duration-300">
         <Image
           src={image}
@@ -112,7 +111,7 @@ const ProjectDetails = ({
     return (
       <Modal open={open} onOpenChange={setOpen}>
         <div className="flex flex-col gap-6 max-w-[420px] max-lg:max-w-xl w-full group">
-          <ProjectCard />
+          <ProjectCard onOpen={() => setOpen(true)} />
         </div>
         <ModalContent className="max-w-4xl">
           <ModalHeader className="px-8 py-6 border-b border-zinc-200 relative overflow-hidden">
@@ -161,7 +160,7 @@ const ProjectDetails = ({
 
   return (
     <div className="flex flex-col gap-6 max-w-[420px] max-lg:max-w-xl w-full cursor-pointer group">
-      <ProjectCard />
+      <ProjectCard onOpen={() => setOpen(true)} />
     </div>
   );
 };

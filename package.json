@@ -19,6 +19,7 @@
     "eslint-config-next": "13.4.19",
     "framer-motion": "^12.38.0",
     "iconoir-react": "^7.10.1",
+    "mermaid": "^10.9.1",
     "next": "13.4.19",
     "postcss": "8.4.28",
     "posthog-js": "^1.369.0",

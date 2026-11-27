@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import React from 'react';
 import NextLink from 'next/link';
+import Mermaid from '@/components/blog/mermaid';
 
 function slugify(text: string): string {
   return text
@@ -53,11 +54,21 @@ export default function BlogContent({ content }: { content: string }) {
           }
           return <NextLink href={href || '#'} {...rest}>{children}</NextLink>;
         },
-        pre: ({ children, ...rest }) => (
-          <div className="relative group">
-            <pre {...rest}>{children}</pre>
-          </div>
-        ),
+        pre: ({ children, ...rest }) => {
+          const child = React.Children.toArray(children)[0];
+          if (React.isValidElement(child)) {
+            const className = child.props?.className as string | undefined;
+            if (className?.includes('language-mermaid')) {
+              const chart = String(child.props.children ?? '').replace(/\n$/, '');
+              return <Mermaid chart={chart} />;
+            }
+          }
+          return (
+            <div className="relative group">
+              <pre {...rest}>{children}</pre>
+            </div>
+          );
+        },
       }}
     >
       {content}

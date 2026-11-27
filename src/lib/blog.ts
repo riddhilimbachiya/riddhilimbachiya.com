@@ -7,7 +7,9 @@ export interface BlogFrontmatter {
   date: string;
   tags: string[];
   readingTime: string;
-  coverImage: string;
+  coverImage?: string;
+  video?: string;
+  videoCaption?: string;
   published: boolean;
 }
 
@@ -24,7 +26,10 @@ function parseFrontmatter(fileContent: string): {
   data: Record<string, any>;
   content: string;
 } {
-  const match = fileContent.match(/^---\s*\n([\s\S]*?)\n---\s*\n([\s\S]*)$/);
+  const match = fileContent
+    .replace(/^\uFEFF/, '')
+    .trimStart()
+    .match(/^---\s*\n([\s\S]*?)\n---\s*\n([\s\S]*)$/);
   if (!match) return { data: {}, content: fileContent };
 
   const yamlBlock = match[1];

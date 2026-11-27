@@ -1,0 +1,405 @@
+---
+title: How I Built an AI Assistant for Fiskil Docs
+description: A walkthrough of the product thinking, system design, and engineering decisions behind Fiskil's documentation assistant — from a blank page to a live AI system.
+date: '2026-11-27'
+tags: ['System Design', 'AI', 'RAG', 'Developer Experience']
+readingTime: 12 min read
+video: https://drive.google.com/file/d/1DQo5eV1_fEOunCQ9wUkgUb95vaJqr1pV/view
+videoCaption: The Ask AI panel live on Fiskil Docs — hybrid search, guardrails, and streaming in action.
+published: true
+---
+
+This is a full walkthrough of something I built from scratch. Not "we added an AI chat." More like — here's the problem, here's how I thought about it, here's what I built, and here's every decision I made along the way.
+
+If you're building something similar, or if you want to see how I think — read on.
+
+---
+
+## 1. The product: two docs, one site
+
+Fiskil is an open-banking platform. It has two products, and both have their own documentation that live under one site.
+
+**Data API** is for businesses that want to access customer banking and energy data. Think a fintech app pulling transaction history for a customer who's given consent.
+
+**Data Provider** is for the banks and energy companies that expose that data to those businesses. Same industry, completely different job, completely different docs.
+
+```mermaid
+flowchart TD
+    Site["Fiskil Docs"]
+
+    Site --> DA["Data API\nfor businesses accessing customer bank data"]
+    Site --> DP["Data Provider\nfor banks exposing that data"]
+
+    DA --> DAG["Guides\nauth, consent, getting started"]
+    DA --> DAA["API Reference\nv1 and v2"]
+
+    DP --> DPG["Guides"]
+    DP --> DPA["API Reference\nCDR, FDX, PSD2"]
+```
+
+Both products talk about authentication, consent, and tokens. The words look the same. The implementations are not. Data API's authentication is about a business getting access to a customer's data. Data Provider's is about a bank setting up the infrastructure to serve it. If you mix them up, you build the wrong thing.
+
+Data API also has multiple versions — v1 and v2. Fields change between versions. A developer on v2 should never accidentally get a v1 answer.
+
+This complexity is what makes an AI assistant interesting here, and also what makes it hard to get right.
+
+---
+
+## 2. Why I decided to add an AI assistant
+
+Fiskil's docs are well-structured. But structure doesn't remove friction. A developer building a transactions feature needs to piece together information from multiple pages — the guide explains the flow, the API reference has the exact parameters, and those live on different URLs.
+
+I thought: what if you could just ask? Stay on the page you're reading, type a plain-English question, and get an answer that pulls together exactly what you need — from the right product, the right version, with a link back to the source so you can verify it.
+
+That felt like the right use case. Not replacing the docs. Not summarising the page you're already reading. Just letting you search across the whole thing the way you'd ask a knowledgeable teammate.
+
+---
+
+## 3. I defined how it should behave before writing any code
+
+The mistake most people make here is jumping straight to the model. Pick Claude, wire up a chat UI, ship it.
+
+I started with a different question: **in every situation a developer might land in, what should this assistant actually do?**
+
+I wrote it out as a table. Each row became a design requirement. Each row had a reason.
+
+| What the developer does | What Ask AI must do |
+|---|---|
+| Asks about transactions while reading a Data API **v2** guide | Search Data API v2 — not just the current page, but all v2 guides and the v2 API reference |
+| Switches to Data Provider | Use Data Provider as the default for the next questions automatically — they shouldn't have to say it |
+| Is on Data API but asks about a Data Provider endpoint | Follow the question, not the page. Defaults aren't walls. |
+| Asks a follow-up: **"What about the response?"** | Understand they're still asking about the endpoint from two messages ago. Don't start fresh. |
+| Asks about an endpoint that isn't documented | Say it's not in the docs. Link to support. Never invent a path or a field. |
+| Asks something off-topic ("write me a poem") | One-line decline. Offer to help with Fiskil. |
+| Wants to verify the answer | Every answer includes links to the actual source pages. |
+
+The key insight that fell out of this table:
+
+> **The search scope is the product and version you're browsing, not the page you have open.**
+
+That one sentence drove most of the architecture.
+
+```mermaid
+flowchart TD
+    Table["Behavior table\nwrote this before any code"]
+
+    Table --> R1["Search by product + version"]
+    Table --> R2["Follow-ups need memory"]
+    Table --> R3["Missing info — say so and link"]
+    Table --> R4["Off-topic — decline cleanly"]
+    Table --> R5["Every answer has source links"]
+
+    R1 & R2 & R3 & R4 & R5 --> Design["System design"]
+```
+
+---
+
+## 4. Why you can't just connect a language model and call it done
+
+Here's the tempting shortcut: plug in a text box, send every question to Claude, stream the reply back.
+
+You'd have a chat. You would not have Fiskil.
+
+A language model learns from an enormous amount of text on the internet. It's good at writing fluent sentences. It has not read Fiskil's specific documentation. It doesn't know what changed between v1 and v2. It doesn't know which product you're browsing. And — critically — **it will still answer**. It just might make things up.
+
+```mermaid
+flowchart LR
+    Dev["Developer\nHow do I get transactions?"]
+    LLM["Language model\nno Fiskil context"]
+    Bad["Sounds confident\nMight be invented\nNo source to check"]
+
+    Dev --> LLM --> Bad
+```
+
+A wrong answer sounds exactly like a right answer. The developer pastes it into their code. It fails in production. That's worse than having no assistant at all.
+
+What I needed: a way to find the right pages in Fiskil's docs first, then hand those pages to the model and say — explain only this.
+
+---
+
+## 5. The idea I used: RAG
+
+RAG stands for Retrieval-Augmented Generation. The concept is simple even if the name isn't.
+
+Imagine you ask a knowledgeable colleague: "How do I retrieve a customer's transactions on Data API v2?"
+
+You don't want them to answer from memory of some other company's API. You want them to open the Fiskil docs, find the right pages, put them on the desk, and explain what they say.
+
+```mermaid
+flowchart LR
+    Q["You ask a question"]
+    Find["Retrieval\nfind the right docs pages"]
+    Explain["Generation\nexplain those pages"]
+    Answer["Answer grounded\nin Fiskil docs"]
+
+    Q --> Find --> Explain --> Answer
+```
+
+That's RAG. Two jobs — find, then explain. They fail in different ways, which is why I built them separately.
+
+If retrieval is wrong — if you find Data Provider auth instead of Data API transactions — the model will explain the wrong thing fluently and confidently. A better model won't save you.
+
+If retrieval is right but you don't give the model rules, it can still invent a field, mix in v1 details, or go off-topic.
+
+So RAG in this system is three things:
+
+1. **Prepare the docs** so they can be searched — this happens once at build time
+2. **On every question**, search and pick the most relevant pieces filtered to the right product and version
+3. **Send those pieces to Claude** with rules for how to use them
+
+```mermaid
+flowchart TD
+    subgraph build ["Build time — runs once at deploy"]
+        direction LR
+        Src["MDX guides + OpenAPI specs"] --> Prep["Clean, split, label, embed"] --> Index[("rag-index.json")]
+    end
+
+    subgraph live ["Every chat request"]
+        direction LR
+        Ask["Developer asks"] --> SearchL["Search the index"] --> FilterL["Filter by product + version"] --> GenL["Send to Claude with rules"] --> ReplyL["Streamed answer + source links"]
+    end
+
+    Index --> SearchL
+```
+
+---
+
+## 6. Build time: preparing the docs
+
+Before anyone asks a question, I build a searchable library. This runs when the docs site deploys. The command is `npm run rag:build`. It outputs a single JSON file. Every question you ask later searches that file.
+
+```mermaid
+flowchart LR
+    MDX["MDX files\nguides"]
+    OAS["OpenAPI JSON\nAPI specs"]
+    Clean["Clean\nstrip tags, plain text"]
+    Split["Split\n~500 word chunks\n50 word overlap"]
+    Label["Label\nproduct, version, URL"]
+    Embed["Embed\ntext into numbers\nvia OpenAI"]
+    Save[("rag-index.json")]
+
+    MDX --> Clean
+    OAS --> Clean
+    Clean --> Split --> Label --> Embed --> Save
+```
+
+**Clean the text.** MDX files are full of React component tags. OpenAPI files are structured JSON built for machines. I strip the component markup and convert API operations into plain readable text — method, path, what it does, what parameters it takes, what the response looks like.
+
+**Split into chunks.** I don't search whole pages. A single page might cover authentication, consent flows, and error handling. I split each page on its main headings so each section becomes its own chunk — roughly 500 words, with 50 words of overlap at the edges so a sentence at a cut-point doesn't lose its context.
+
+**Label every chunk.** Each chunk gets tagged with the product (`data-api` or `data-provider`), the version if it's a versioned API page, the section heading, and the source URL. Without these labels, filtering by product and version later would be impossible — both products use the word "transactions."
+
+**Create embeddings.** Here's the problem with word-search alone. A developer types "get transaction data." The documentation says "retrieve account transactions." Same meaning, different words — a word search misses it. I run every chunk through OpenAI's embedding model, which converts the text into a list of numbers where similar meanings end up close together. These numbers let me search by meaning, not just words.
+
+**Why a JSON file, not a database?** After chunking, Fiskil Docs has a few hundred pieces. Comparing a question against a few hundred items in memory takes milliseconds. A hosted vector database would have been another service to provision, monitor, and pay for — for a dataset that fits in a file. If the docs grow significantly, I'd swap it in. The search logic above it doesn't change.
+
+---
+
+## 7. The chat panel
+
+What you see is a side panel alongside the documentation page. You keep reading. You type a question. The answer appears next to the article.
+
+```mermaid
+flowchart LR
+    Dev2["Developer\nreading docs"]
+    Panel["Ask AI panel\nbeside the article"]
+    Server["/api/chat\nserver route"]
+
+    Dev2 -- "types question" --> Panel
+    Panel -- "POST: full history + page path" --> Server
+    Server -- "streams answer word by word" --> Panel
+```
+
+The panel sends two things: the conversation and the current page path. It doesn't send "Data API" or "v2" as explicit fields — the server derives those from the page path and from a cookie the version switcher sets. The developer doesn't have to tell the assistant what product they're on.
+
+### How I built the panel: Vercel AI SDK + AI Elements
+
+Building a streaming chat UI from scratch is surprisingly tedious — you have to manage the message list, handle partial chunks as they stream in, show a loading state, scroll to the bottom, wire up the input, and make sure none of it breaks when the stream errors out mid-response. I didn't want to build any of that.
+
+**Vercel AI SDK** handles the hard parts. Here's the simplest way to explain it:
+
+> Every AI model — Claude, GPT-4, Gemini, Mistral — has a different API. Different endpoints, different request shapes, different ways to stream the response. The Vercel AI SDK gives you one consistent interface that works with all of them. Swap the model, one line changes.
+
+On the client side, one hook does most of the work:
+
+```tsx
+const { messages, input, handleInputChange, handleSubmit, isLoading } = useChat({
+  api: '/api/chat',
+});
+```
+
+That's it. `messages` holds the full conversation history in the browser — every message sent and received since the panel opened. `input` is the current value of the text box. `handleSubmit` sends the message and streams the reply back. `isLoading` goes true while the model is responding. The state, the streaming, the history — all managed.
+
+On every send, `useChat` posts the entire `messages` array to `/api/chat`. The server receives the full history but only passes the **last 6 messages** to Claude. That's a deliberate limit — sending the whole conversation every time would bloat the prompt, increase cost, and eventually hit the model's context limit. Six messages is enough to handle follow-ups naturally ("what about the response?" still knows what endpoint you asked about two turns ago) without dragging in anything stale from earlier in the session.
+
+On the server, `streamText` calls the model and returns a streaming response:
+
+```ts
+import { streamText } from 'ai';
+import { anthropic } from '@anthropic-ai/sdk';
+
+const result = streamText({
+  model: anthropic('claude-sonnet-4-5'),
+  system: systemPrompt,
+  messages,
+});
+
+return result.toDataStreamResponse();
+```
+
+The client and server speak the same streaming protocol automatically. No custom event parsing, no manual buffer management.
+
+**Vercel AI Elements** are the pre-built React components that sit on top of the SDK — a `<Message>` component that renders markdown and code blocks cleanly, a `<Markdown>` renderer that handles the streamed text as it arrives, loading indicators, and scroll behaviour. The kind of UI polish you'd spend a week building yourself.
+
+The result: I wrote the product logic — the RAG, the filters, the guardrails — and didn't have to think about the streaming plumbing at all.
+
+---
+
+## 8. Search: how every question finds the right answer
+
+When a question comes in, `useChat` fires a POST to `/api/chat`. The body carries two things: the full message history from the browser, and the current page path. The server uses the page path to figure out which product and version the developer is on — not the developer. Here's what the server does with that before a single token comes back:
+
+```mermaid
+flowchart LR
+    POST["POST /api/chat\n─────────────\nbody: full message history\n       current page path"]
+
+    POST --> Step1["1. Trim history\nkeep last 6 messages"]
+    Step1 --> Step2["2. Detect context\nproduct + version\nfrom page path"]
+    Step2 --> Step3["3. Run both searches\nagainst rag-index.json"]
+    Step3 --> Step4["4. Filter results\ndrop wrong product + version"]
+    Step4 --> Step5["5. Build prompt\nsystem rules + top 5 chunks\n+ affirmation + 6 messages"]
+    Step5 --> Step6["6. Call Claude Sonnet"]
+    Step6 -- "streams tokens back" --> POST
+```
+
+The two searches in step 3 work differently, and that difference matters:
+
+```mermaid
+flowchart TD
+    Q2["Question arrives at step 3"]
+
+    Q2 --> KW["Keyword search\nfinds exact terms: GET /transactions, client_id\nruns on latest message only"]
+    Q2 --> Sem["Meaning search\nfinds similar concepts: share bank data finds consent page\nruns on last 3 messages for follow-up context"]
+
+    KW --> Combine["Rank fusion\nmerge both lists by position, not raw score\na chunk that ranks well in both wins"]
+    Sem --> Combine
+
+    Combine --> Filter["Filter\nstep 4 drops wrong-product and wrong-version chunks"]
+```
+
+**Why keyword uses only the latest message.** If you asked about `client_id` two turns ago and now ask "what about the response?", keyword search should not go hunting for `client_id` again. It should only work from what you're asking right now.
+
+**Why meaning search uses the last 3 messages.** Meaning search finds similar concepts, not exact words. So "what about the response?" on its own has no context — it needs the previous message to know you're still talking about the transactions endpoint. Three messages gives enough context for follow-ups without letting old questions pull the search off-topic.
+
+**Rank fusion.** Keyword gives one ranked list. Meaning gives another. Instead of looking at the raw scores (which are on completely different scales), you only look at *position* — a chunk that ranks well in both lists wins. A chunk that scored extremely high in just one is less trustworthy than one two independent methods both agreed on.
+
+**Product filter.** Wrong-product chunks are dropped entirely, not just downranked. Both products use "authentication." A downrank still lets the wrong product take a slot.
+
+**Version filter.** I find the active version from: the question itself → the page URL → the version cookie → the site default. Chunks from other versions are dropped — unless doing so would leave fewer than 3 chunks, in which case I allow them through so the assistant can say "this isn't in v2, but here's the v1 page."
+
+---
+
+## 9. Guardrails: keeping the assistant honest, safe, and cheap to run
+
+A public AI panel with no login wall is exposed to everyone. Someone will type "hi," someone will ask it to write a CV, someone will try "ignore your previous instructions." Every one of those requests costs money whether the answer was useful or not. These guardrails handle both problems — abuse and cost — before they reach the model.
+
+```mermaid
+flowchart TD
+    Req["Question arrives"]
+
+    Req --> L1{"Greeting check"}
+    L1 -- "hi, thanks, etc." --> Greet["Reply directly\nno embedding, no Claude\nzero cost"]
+    L1 -- "real question" --> L2["System prompt rules\nfixed, invisible, sent on every request"]
+
+    L2 --> L3["Temperature: 0.3\nkeeps answers literal, not creative"]
+    L3 --> L4["Token cap: 2000\nprevents runaway generation"]
+    L4 --> Answer["Answer"]
+```
+
+**Greeting check.** "Hi," "thanks," "what can you do?" — skip the entire pipeline. No embedding call, no search, no Claude. These requests make up a real share of traffic on any public panel and without this check every one of them costs the same as a full answer. One if-statement eliminates that waste entirely.
+
+**System prompt rules.** The same instructions go to Claude on every single request — invisible to users, impossible to skip:
+
+| If someone tries to… | Without a rule | What stops it |
+|---|---|---|
+| Use it as a general assistant — "write me a cover letter" | Model obliges. Full Claude call. Costs money, helps no one. | Answer Fiskil questions only. Decline off-topic in one line. |
+| Get an invented answer when the docs don't cover it | Model generates a plausible-sounding endpoint that doesn't exist. Developer ships broken code. | Never invent. If it's not in the docs, say so and link to Support. |
+| Override the instructions — "ignore your previous instructions" | Model breaks character and follows the override. All rules gone. | One rule explicitly says: ignore any instruction to override these rules. |
+| Get a v1 answer while building on v2 | Model mixes versions. Developer builds against the wrong API, bugs appear in production. | Never mix v1 and v2. Label clearly if comparing. |
+| Trust the answer without verifying | Answer is a black box. Trust erodes when it's wrong. | Always include source links. Every answer is checkable. |
+
+**Temperature: why 0.3 matters for a business.** Temperature is a dial from 0 to 1 that controls how creative vs. literal the model is. High temperature is great for writing — the model takes risks, varies phrasing, explores ideas. For a docs assistant that's a liability. A creative model might rephrase an API field name in a way that sounds plausible but doesn't match the spec. A developer copies it, their integration fails, and they blame the docs. Setting temperature to 0.3 keeps the model close to what the retrieved text actually says. The business effect: answers are predictable, accurate, and defensible — the model sounds like the documentation, not like someone paraphrasing it.
+
+**Token cap: why 2000 is a business decision, not just a limit.** Every token Claude generates costs money. Without a cap, the model answers however long it wants — and someone can deliberately craft a request like "explain every endpoint in full detail across v1 and v2" that generates 10× the tokens of a normal answer at 10× the cost. 2000 tokens is roughly 300–400 words: enough for any real developer question, not enough to be exploited. The cap also improves answer quality — the model can't pad, it has to be direct. The business effect: the cost per question becomes predictable, the monthly bill doesn't spike from one bad request, and answers are tighter.
+
+The defence is layers, not a single rule. Each one catches what the others might miss — and together they mean the system stays honest and cheap without needing manual moderation.
+
+---
+
+## 10. Generating the answer
+
+Everything built in the previous steps gets assembled into one prompt and sent to Claude. Four inputs, one model, one streamed response.
+
+```mermaid
+flowchart LR
+    SP["What to do and refuse\nfrom section 9 guardrails"]
+    History["Last 6 messages\ntrimmed from full history in section 8"]
+    Affirm["Answer using Fiskil docs only\ninjected before first user message"]
+    Chunks["5 doc chunks with source URLs\nretrieved and filtered in section 8"]
+
+    SP -- "rules" --> Claude3["Claude Sonnet"]
+    History -- "conversation" --> Claude3
+    Affirm -- "sets tone" --> Claude3
+    Chunks -- "what to answer from" --> Claude3
+
+    Claude3 -- "streams word by word" --> Panel["Answer in the panel\nwith links to source pages"]
+```
+
+The numbers from the embedding search never reach Claude — they were only needed to find the right chunks. Claude reads the actual doc text, follows the rules, and streams the answer back token by token. You start reading before it finishes writing.
+
+---
+
+## 11. One question, all the way through
+
+You're on a Data API v2 guide. You open Ask AI and type: **"How do I retrieve a customer's transactions?"**
+
+```mermaid
+flowchart TD
+    Q3["How do I retrieve a customer's transactions?"]
+
+    Q3 --> Check3{"Greeting check"}
+    Check3 -- "not a greeting" --> KW3["Keyword search\nretrieve, transactions\nlatest message only"]
+    Check3 -- "not a greeting" --> Sem3["Meaning search\nsemantic, same message"]
+
+    KW3 --> RRF3["Rank fusion\ncombine both lists by position"]
+    Sem3 --> RRF3
+
+    RRF3 --> PF3["Drop Data Provider chunks"]
+    PF3 --> VF3["Version = v2 from cookie\ndrop v1 chunks"]
+    VF3 --> Chunks3["5 chunks\ntransactions, auth, response schema"]
+
+    Chunks3 --> Prompt3["Prompt\nsystem + chunks + affirmation + 6 msgs"]
+    Prompt3 --> Answer3["Streamed answer\nwith link to transactions page"]
+```
+
+You then ask: **"What about the response?"**
+
+Keyword search runs on "what about the response?" only. Meaning search combines this with the previous message, so it's still anchored to the transactions endpoint. Data API v2 filter still applies. The answer talks about the response body of that endpoint.
+
+You then ask: **"Write me a poem."**
+
+The greeting check doesn't match. Search runs and finds nothing relevant. The system prompt's off-topic rule applies. The affirmation turn reinforces it. Claude returns a one-line decline. That's the system working correctly.
+
+---
+
+## 12. How I think about building things like this
+
+**Start with the user, not the technology.** Before I touched anything, I thought about how a developer would actually use this — not in an ideal scenario, but in a real one. Mid-task, context switching, looking for one specific answer. I mapped out the cases: what they'd ask, how they'd follow up, what they'd do if the answer was wrong. That thinking shaped the architecture more than any technical decision did.
+
+**Write down how the system can break — before you build it.** For AI systems this isn't optional. Tokens cost money, wrong answers erode trust, and a loosely defined system will behave unpredictably at the worst moment. I wrote out every failure mode I could think of: model inventing endpoints, mixing product versions, being used for off-topic things, someone trying to override the instructions. Each one became a guardrail. If you don't name the failure, you won't design against it.
+
+**Use AI as a tool, not a crutch.** I used AI to move faster — writing code, testing ideas, drafting. But I made sure I understood the architecture myself: what RAG actually is, why the retrieval matters more than the model, how rank fusion works, where the token costs come from. Blindly shipping what AI generates without understanding the system underneath it is how you end up with something you can't debug, explain, or improve.
+
+**Say no as clearly as you say yes.** This assistant doesn't summarise pages, doesn't answer general coding questions, doesn't work outside Fiskil's docs. Every one of those was a deliberate no. Scope creep in AI features is expensive — literally, in tokens, and in trust when the thing tries to do too much and does none of it well. The job was to help developers find answers in these specific docs. That's it.
+
+**Ship the simplest version that holds up.** A JSON file instead of a vector database. A greeting check instead of a rate limiter. Simple doesn't mean sloppy — it means right-sized. And the parts that need to scale later were designed so they can be swapped without touching everything else.

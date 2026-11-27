@@ -1,0 +1,82 @@
+---
+title: "Rebuilding Consent UI App & Dashboard for Banks"
+summary: "Full redesign, refactor, and gradual rollout, keeping the old and new UI for two live banking apps."
+company: "Fiskil"
+---
+
+**Role:** Product Engineer (Product Thinking, UI/UX Design, System Architecture & Engineering)
+
+**Scope:** Full redesign, refactor, and gradual rollout, keeping the old and new UI for 2 live banking apps.
+
+## At a Glance
+
+| Area | What I did | Skill shown |
+| --- | --- | --- |
+| **Product and compliance** | Audited two live banking apps, Consent UI and Consent Dashboard, against Australian CDR rules so the flows could get simpler without breaking the legal disclosures. | **Product thinking and regulation** |
+| **UI / UX design** | Redesigned both products end to end. Cleaner flows with an obvious next step, visual cues such as logo pairings that show how data moves, and trust elements that follow the banking rules. | **Product design and UX clarity** |
+| **Rollout and code structure** | Refactored pages and shared components into legacy and new versions behind one feature flag. No duplicated API logic. No broken imports. | **System architecture and engineering** |
+
+## 1. Context and Problem
+
+### The Product
+
+When you link your bank account to a budgeting app or lender, you log in and approve sharing your data. **Fiskil** builds those bank-branded screens.
+
+- **Consent UI.** The step-by-step flow where someone approves sharing their data right now.
+- **Consent Dashboard.** The account portal where they return later to see who has access or stop sharing.
+
+### The Problem & Constraints
+
+- **Unclear Next Steps.** Screens lacked clear visual hierarchy, leaving users unsure *who* was asking for their data or what to do next—leading to drop-offs where both the bank and Fiskil lose a connection.
+- **Missing Visual Trust Cues.** Outdated layouts and incomplete interactive states didn't give users the clarity and confidence expected on sensitive banking screens.
+- **No Spec.** There was no formal spec—I spoke with users, checked support issues, and audited the live flows myself to define what to improve.
+- **CDR Rules & Live Banks.** Every screen had to follow strict **Australian CDR banking regulations**, and banks were already live—so we couldn't take the old UI down on day one.
+
+## 2. Design and User Experience
+
+I redesigned every screen in Consent UI and Consent Dashboard. The CDR rules stayed. The experience got simpler, more visual, and easier to trust.
+
+- **Clearer flows.** The walls of text came out. Each screen shows what is happening and the one action to take next.
+- **How the data moves.** Dense paragraphs became visual anchors. The bank logo sits beside the app logo so people see who gets access.
+- **Trust on the interaction.** Clear trust signals, plus hover, focus, error, and loading states in the shared UI, so each banking step feels reliable.
+
+> Screenshot 1: Consent UI, before and after
+
+> Screenshot 2: Consent Dashboard, before and after
+
+## 3. Engineering: Monorepo Refactor & PostHog Rollout
+
+Both apps—along with our **shared UI component library**, auth logic, and feature flags—lived in **one monorepo**. Because live banks depended on this shared codebase, I needed a clean way to ship the redesign gradually without duplicating logic or breaking imports.
+
+### How It Fits Together
+
+```text
+  [ Single Page ]  ──▶ Keeps API calls, login & state once
+         │
+         ▼
+  ┌───────────────────────────┐
+  │ PostHog Feature Flag      │  (Enabled bank-by-bank for gradual rollout)
+  └────────────┬──────────────┘
+         ┌─────┴─────┐
+         ▼           ▼
+   [ Legacy ]   [ New View ]  ──▶ Extracted JSX views (AccountsLegacy vs. Accounts)
+         │           │
+         └─────┬─────┘
+               ▼
+  [ Shared Monorepo Library ] ──▶ Same file & imports; two `cva` variants (old vs. new)
+```
+
+### Key Engineering Decisions
+
+- **1. Shared Components: Same File, Two `cva` Variants.**  
+  In our shared monorepo library, I kept the old and new component styles inside the **same file** using two **`cva` (Class Variance Authority) variants** switched by the flag. Every page kept its exact same imports and props—and when we retire the old UI, we just delete the legacy variant without touching imports across the repo.
+
+- **2. Pages: Logic Stays In, JSX Moves Out.**  
+  For each screen (`Profiles`, `Accounts`, `Confirm`, `Dashboard`), I kept one parent page holding all API calls, session handling, and state once, and moved only the JSX out into clean `Legacy` and `New` view components (`AccountsLegacy` vs. `Accounts`). The page simply swaps between the two views based on the flag—zero duplicated business logic and zero scattered ternaries.
+
+- **3. Gradual Rollout with PostHog Feature Flags.**  
+  We wanted to test the new experience with **one bank customer first** before rolling it out to others. I set up a proper **PostHog feature flag** setup keyed per customer so Fiskil could safely validate the new UI in production, migrate banks one by one, and remove the legacy code cleanly afterward.
+
+## Takeaway
+
+A one-line prompt, "make it modern," became a CDR-compliant redesign of two products and a rollout with no downtime. The flows are easier to follow. The live banking code stays in one place, and the old UI could leave without a rewrite.

@@ -273,13 +273,12 @@ export const PROJECTS = [
         </Typography>
         <Typography variant="body1">
           From design to code - built RAG-powered AI assistant, B2B
-          multi-product dashboard, customer permission and account apps per
-          product, shared docs site, multi-region marketing site, and a design
-          system shipped as an npm package.
+          multi-product dashboard, Data Holder banking apps, multi-region marketing site & blog, and a design
+          system for all products.
         </Typography>
       </div>
     ),
-    role: "Senior Product Engineer (Design, Frontend, AI)",
+    role: "Senior Product Engineer ",
     techs: [
       "Figma",
       "Next.js",
@@ -294,132 +293,57 @@ export const PROJECTS = [
     href: "https://www.fiskil.com/",
     modalContent: {
       responsibilities: (
-        <React.Fragment>
-          <div className="flex flex-col gap-1">
-            <h4 className="font-bold text-base mb-1">AI Integration</h4>
-            <ul className="list-disc list-inside space-y-1 ml-4 text-sm">
-              <li>
-                <span className="font-semibold">RAG-powered assistant</span> -
-                Design & built real-time AI chat interface with streaming
-                responses, states, and smooth interactions alongside
-                implementing a RAG pipeline for context-aware retrieval and
-                responses.
-              </li>
-              <li>
-                <span className="font-semibold">Docs Assistant</span> -
-                Developers query product docs, API guides, and knowledge bases
-                in plain language and get instant answers.
-              </li>
-              {/* <li>
-                <span className="font-semibold">Support Assistant</span> -
-                Answers common questions instantly and auto-creates support
-                tickets when needed.
-              </li> */}
-              <li>
-                Currently in internal use.{" "}
-                <Link
-                  href="https://drive.google.com/file/d/1DQo5eV1_fEOunCQ9wUkgUb95vaJqr1pV/view"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline underline-offset-4 4ecoration-1 hover:decoration-2 cursor-pointer decoration-zinc-200"
-                >
-                  Watch the demo →
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <h4 className="font-bold text-base mb-1">
-              UX, Design &amp; Animations
-            </h4>
-            <ul className="list-disc list-inside space-y-1 ml-4 text-sm">
-              <li>
-                <span className="font-semibold">UX design</span> - Turned rough
-                requirements into clear, intuitive flows - defining user
-                journeys, features and overall product experience, working
-                closely with the CEO.
-              </li>
-              <li>
-                <span className="font-semibold">UI & Animations</span> Design
-                and code responsive, pixel-perfect interfaces with
-                micro-interactions, and animations that make every interaction
-                feel alive and effortless.
-              </li>
-            </ul>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <h4 className="font-bold text-base mb-1">
-              Frontend &amp; Platform Engineering
-            </h4>
-            <ul className="list-disc list-inside space-y-1 ml-4 text-sm">
-              <li>
-                <span className="font-semibold">Core dashboard</span> - Fiskil&apos;s
-                main console managing Data API and Data Holder products with
-                multi-team architecture, three user roles, Firebase auth with
-                MFA, multi-step onboarding, and Stripe payments.
-              </li>
-              {/* <li>
-                <span className="font-semibold">Core architecture</span> -
-                Central app context handling auth, global state, and parallel
-                API orchestration across users, teams, products, and
-                subscriptions - with caching, error handling, lazy loading, and
-                code splitting across dozens of screens.
-              </li> */}
-              <li>
-                <span className="font-semibold">Customer apps per product</span>{" "}
-                - Each product ships its own consent and account management app
-                for end users, built in a monorepo with shared.
-              </li>
-              <li>
-                <span className="font-semibold">Design system</span> -
-                Company-wide component library - tokens, patterns, and
-                components - as a npm package used across every product. 30%
-                faster dev time.
-              </li>
-            </ul>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <h4 className="font-bold text-base mb-1">
-              Website, Blog &amp; Growth
-            </h4>
-            <ul className="list-disc list-inside space-y-1 ml-4 text-sm">
-              <li>
-                <span className="font-semibold">Multi-region website</span> -
-                Built with Next.js for US, UK, AU, and LATAM - region-specific
-                content, SSR, accessible responsive UI, and animations.{" "}
-                <Link
-                  href="https://www.fiskil.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline underline-offset-4 decoration-1 hover:decoration-2 cursor-pointer decoration-zinc-200"
-                >
-                  See website →
-                </Link>
-              </li>
-              <li>
-                <span className="font-semibold">Blog &amp; CMS</span> - Designed
-                and integrated so the team publishes without a developer.{" "}
-                <Link
-                  href="https://blog.fiskil.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline underline-offset-4 decoration-1 hover:decoration-2 cursor-pointer decoration-zinc-200"
-                >
-                  See blog →
-                </Link>
-              </li>
-              <li>
-                <span className="font-semibold">SEO &amp; analytics</span> -
-                Optimised for Google and AI tools. Tracking and experiments to
-                find drop-off, reduce churn, and drive product decisions with
-                data.
-              </li>
-            </ul>
-          </div>
-        </React.Fragment>
+        <ul className="list-disc list-inside space-y-3 ml-1 text-sm">
+          <li>
+            <span className="font-semibold">AI Assistant &amp; RAG Engineering</span>{" "}
+            - Built a 0-to-1 RAG-powered Docs Assistant from scratch,
+            implementing the retrieval pipeline alongside a real-time streaming
+            chat UI so developers can query API docs and guides in plain
+            language (in daily internal use).{" "}
+            <Link
+              href="/blog/ai-assistant-fiskil-docs"
+              className="underline underline-offset-4 decoration-1 hover:decoration-2 decoration-zinc-200"
+            >
+              View work →
+            </Link>
+          </li>
+          <li>
+            <span className="font-semibold">Designed and built B2B Dashboard</span>{" "}
+            - Worked directly with the CEO to turn rough requirements into
+            shipped flows, designing and building Fiskil&apos;s core dashboard
+            for two products, Data API and Data Holder — handling multi-team
+            architecture, role-based access, Firebase MFA, Stripe billing,
+            backend development as needed, and purposeful micro-interactions.
+          </li>
+          <li>
+            <span className="font-semibold">
+              Designed and Built Data Holder Banking Apps &amp; CDR Compliance
+            </span>{" "}
+            - Designed and built two Data Holder banking apps (Consent UI and
+            Consent Dashboard) inside a shared monorepo, paired with a shared
+            component library built to meet strict Australian CDR banking rules
+            and roll out safely to live banks.{" "}
+            <Link
+              href="/work/rebuilding-consent-ui-app-and-dashboard-for-banks"
+              className="underline underline-offset-4 decoration-1 hover:decoration-2 decoration-zinc-200"
+            >
+              View case study →
+            </Link>
+          </li>
+          <li>
+            <span className="font-semibold">Company-Wide Design System</span> -
+            Designed, built, and published Fiskil&apos;s shared UI library
+            (tokens, patterns, accessible primitives) as an internal npm package
+            used across every product — cutting frontend build time by 30%.
+          </li>
+          <li>
+            <span className="font-semibold">Multi-Region Website, Blog &amp; Growth</span>{" "}
+            - Built Fiskil&apos;s Next.js marketing site (US, UK, AU, LATAM) and
+            integrated a self-serve blog/CMS so teammates publish without
+            developers — optimized for SEO, AEO (AI search), and product
+            analytics to spot drop-offs and drive growth.
+          </li>
+        </ul>
       ),
     },
   },
