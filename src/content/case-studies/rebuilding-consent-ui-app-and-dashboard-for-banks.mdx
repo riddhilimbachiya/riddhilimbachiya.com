@@ -40,10 +40,6 @@ I redesigned every screen in Consent UI and Consent Dashboard. The CDR rules sta
 - **How the data moves.** Dense paragraphs became visual anchors. The bank logo sits beside the app logo so people see who gets access.
 - **Trust on the interaction.** Clear trust signals, plus hover, focus, error, and loading states in the shared UI, so each banking step feels reliable.
 
-> Screenshot 1: Consent UI, before and after
-
-> Screenshot 2: Consent Dashboard, before and after
-
 ## 3. Engineering: Monorepo Refactor & PostHog Rollout
 
 Both apps—along with our **shared UI component library**, auth logic, and feature flags—lived in **one monorepo**. Because live banks depended on this shared codebase, I needed a clean way to ship the redesign gradually without duplicating logic or breaking imports.
