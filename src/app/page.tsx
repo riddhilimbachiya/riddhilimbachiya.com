@@ -9,9 +9,9 @@ import PersonalProjects from '@/components/sections/personal-projects';
 import Companies from '@/components/general/companies';
 
 export const metadata: Metadata = {
-  title: 'Riddhi Limbachiya | Senior Design/Product Engineer | Product Thinking, Design & Code',
+  title: 'Riddhi Limbachiya | Senior Product/Design Engineer | Product, Design & Code',
   description:
-    'Senior Design/Product Engineer with 8 years in B2B SaaS startups. Owns the full product loop — product thinking, UX design, and frontend engineering in React & Next.js. One person, no handoffs. Available for US, UK, AU remote.',
+    'Senior Product/Design Engineer for B2B SaaS founders. 8 years taking a rough idea, deciding what to build, designing in code with AI — UX, accessible, animations, no Figma handoff — and shipping it in React and Next.js. Available for US, UK, and AU startups remotely.',
   alternates: { canonical: 'https://riddhilimbachiya.com' },
 };
 

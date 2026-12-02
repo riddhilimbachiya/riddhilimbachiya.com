@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     description:
       'Writing on product thinking, UX design, frontend engineering, and AI integration — from 8 years building B2B SaaS products at startups.',
     url: 'https://riddhilimbachiya.com/blog',
-    images: [{ url: '/images/open-graph-riddhi.png', width: 1200, height: 630, alt: 'Riddhi Limbachiya – Senior Design/Product Engineer' }],
+    images: [{ url: '/images/open-graph-riddhi.png', width: 1200, height: 630, alt: 'Riddhi Limbachiya – Senior Product/Design Engineer' }],
   },
 };
 

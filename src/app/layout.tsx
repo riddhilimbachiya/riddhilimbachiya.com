@@ -8,9 +8,9 @@ import { PostHogProvider } from '@/components/providers/posthog-provider';
 const montserrat = Montserrat({ subsets: ['latin'] });
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
-const title = 'Riddhi Limbachiya | Senior Design/Product Engineer | Product Thinking, Design & Code';
+const title = 'Riddhi Limbachiya | Senior Product/Design Engineer | Product, Design & Code';
 const description =
-  'Senior Design/Product Engineer with 8 years in B2B SaaS startups. Owns the full product loop — product thinking, UX design, and frontend engineering in React & Next.js. One person, no handoffs. Available for US, UK, AU remote.';
+  'Senior Product/Design Engineer for B2B SaaS founders. 8 years taking a rough idea, deciding what to build, designing in code with AI — UX, accessible, animations, no Figma handoff — and shipping it in React and Next.js. Available for US, UK, and AU startups remotely.';
 const url = 'https://riddhilimbachiya.com';
 
 export const metadata: Metadata = {
@@ -18,21 +18,23 @@ export const metadata: Metadata = {
   title,
   description,
   keywords: [
+    'Senior Product/Design Engineer',
     'Senior Design/Product Engineer',
-    'Design Engineer',
+    'Product Design Engineer',
     'Product Engineer who designs',
-    'Frontend Engineer who designs',
+    'Design Engineer',
+    'Founding product engineer',
+    'Hire product engineer for startup',
+    'Frontend engineer who designs',
     'Designer who codes',
-    'Full product loop engineer',
-    'Product thinking design engineering',
-    'React Next.js designer developer',
-    'UX engineer',
-    'B2B SaaS startup engineer',
-    'AI integration engineer',
-    'RAG engineer',
+    'B2B SaaS product engineer',
+    'React Next.js product engineer',
+    'Design in code with AI',
     'Design systems engineer',
-    'Hire design engineer remote',
+    'AI product engineer',
+    'RAG engineer',
     '0 to 1 product engineer',
+    'Remote product engineer US UK Australia',
     'Riddhi Limbachiya',
   ],
   creator: 'Riddhi Limbachiya',
@@ -44,7 +46,7 @@ export const metadata: Metadata = {
     title,
     description,
     siteName: 'Riddhi Limbachiya',
-    images: [{ url: '/images/open-graph-riddhi.png', width: 1200, height: 630, alt: 'Riddhi Limbachiya – Senior Design/Product Engineer' }],
+    images: [{ url: '/images/open-graph-riddhi.png', width: 1200, height: 630, alt: 'Riddhi Limbachiya – Senior Product/Design Engineer' }],
   },
   twitter: {
     card: 'summary_large_image',
@@ -65,9 +67,9 @@ const personJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: 'Riddhi Limbachiya',
-  jobTitle: 'Senior Design/Product Engineer',
+  jobTitle: 'Senior Product/Design Engineer',
   description:
-    'Senior Design/Product Engineer with 8 years in B2B SaaS startups. Takes rough requirements, shapes UX, designs interfaces, and builds them in React & Next.js. Full product loop in one person.',
+    'Senior Product/Design Engineer for B2B SaaS founders. Takes a rough idea, decides what is worth building, and designs in code with AI: UX standards, accessible UI, animations, no Figma handoff. Ships it in React and Next.js. 8 years. Works directly with CEOs. Remote with US, UK, and Australia startups.',
   url: 'https://riddhilimbachiya.com',
   email: 'riddhiilimbachiya@gmail.com',
   sameAs: [
@@ -106,9 +108,12 @@ const personJsonLd = {
   ],
   hasOccupation: {
     '@type': 'Occupation',
-    name: 'Senior Design/Product Engineer',
+    name: 'Senior Product/Design Engineer',
     occupationalCategory: '15-1252.00',
-    skills: 'Product Thinking, UX Design, Frontend Engineering, React, Next.js, AI Integration',
+    description:
+      'Owns product decisions, UX design, and frontend engineering for early-stage B2B SaaS. Works directly with founders and CEOs from a rough brief through a shipped product.',
+    skills:
+      'Product Thinking, UX Design, Interface Design, Frontend Engineering, React, Next.js, TypeScript, Design Systems, AI Integration, RAG',
   },
   image: 'https://riddhilimbachiya.com/images/riddhi.jpg',
 };
@@ -119,7 +124,7 @@ const websiteJsonLd = {
   name: 'Riddhi Limbachiya',
   url: 'https://riddhilimbachiya.com',
   description:
-    'Portfolio of Riddhi Limbachiya — Senior Design/Product Engineer specializing in product thinking, UX design, frontend engineering, and AI integration for B2B SaaS startups.',
+    'Portfolio of Riddhi Limbachiya — Senior Product/Design Engineer for B2B SaaS founders. Product thinking, UX design, and React/Next.js frontend in one person.',
 };
 
 const profilePageJsonLd = {
@@ -128,7 +133,7 @@ const profilePageJsonLd = {
   mainEntity: {
     '@type': 'Person',
     name: 'Riddhi Limbachiya',
-    jobTitle: 'Senior Design/Product Engineer',
+    jobTitle: 'Senior Product/Design Engineer',
     url: 'https://riddhilimbachiya.com',
   },
 };

@@ -278,7 +278,7 @@ export const PROJECTS = [
         </Typography>
       </div>
     ),
-    role: "Senior Product Engineer ",
+    role: "Senior Product Engineer (Design, Frontend & AI)",
     techs: [
       "Figma",
       "Next.js",

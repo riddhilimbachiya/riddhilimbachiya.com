@@ -21,7 +21,7 @@ const STEPS = [
   {
     num: "02",
     label: "Design it",
-    desc: "I design it with proper UX-standards, accessible, animations, no Figma handoff",
+    desc: "I design in code with AI - UX standards, accessible, animations. No Figma handoff",
     accent: "#a78bfa", // violet
   },
   {

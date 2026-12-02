@@ -15,7 +15,7 @@ const Work = () => {
             Work
           </Typography>
           <Typography variant="body1" className="max-lg:text-center">
-          Peek at some of my recent work - interesting products I&apos;ve been part of, where I went deep across design, frontend and AI.
+          Peek at some of my recent work -  B2B SaaS products I&apos;ve been part of, where I went deep across design, code and AI.
           </Typography>
         </div>
         <div className="flex gap-20 flex-wrap max-lg:justify-center">
